@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="msapplication-tap-highlight" content="no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="x5-orientation" content="portrait">
+    <meta name="x5-fullscreen" content="true">
+    <meta name="x5-page-mode" content="app">
+    <title>📝 作业收集系统</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="homework.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">🐱 作业收集系统 🐱</h1>
+                <button id="adminLoginBtn" class="admin-login-btn" onclick="showAdminLogin()">🔑 管理员登录</button>
+            </div>
+            <div class="cat-meme">
+                <span class="cat-emoji">😺</span>
+                <span class="cat-emoji" style="animation-delay: 0.2s;">😸</span>
+                <span class="cat-emoji" style="animation-delay: 0.4s;">😻</span>
+                <span class="cat-emoji" style="animation-delay: 0.6s;">🙀</span>
+                <span class="cat-emoji" style="animation-delay: 0.8s;">😹</span>
+            </div>
+        </header>
+
+        <video class="bg-video" autoplay loop playsinline id="bgVideo">
+            <source src="微信视频2026-03-27_155112_575.mp4" type="video/mp4">
+        </video>
+        
+        <button class="toggle-panel-btn" id="togglePanelBtn" onclick="toggleControlPanel()">⚙️</button>
+        
+        <div class="control-panel" id="controlPanel">
+            <div class="panel-header">
+                <h3>🐱 视频控制</h3>
+                <button class="panel-close" onclick="toggleControlPanel()">×</button>
+            </div>
+            
+            <div class="control-group">
+                <label>🔊 音量</label>
+                <input type="range" id="volumeSlider" min="0" max="100" value="0" oninput="changeVolume(this.value)">
+                <span id="volumeValue">0%</span>
+            </div>
+            
+            <div class="control-group">
+                <label>☀️ 亮度</label>
+                <input type="range" id="brightnessSlider" min="50" max="150" value="100" oninput="changeBrightness(this.value)">
+                <span id="brightnessValue">100%</span>
+            </div>
+            
+            <div class="control-group">
+                <label>🎨 滤镜</label>
+                <select id="filterSelect" onchange="changeFilter(this.value)">
+                    <option value="none">无</option>
+                    <option value="grayscale(50%)">黑白</option>
+                    <option value="sepia(50%)">复古</option>
+                    <option value="contrast(120%)">高对比</option>
+                    <option value="saturate(150%)">鲜艳</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>🔄 自动切换视频</label>
+                <label class="switch">
+                    <input type="checkbox" id="autoSwitch" checked onchange="toggleAutoSwitch()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="control-group">
+                <label>⏱️ 切换间隔（秒）</label>
+                <input type="number" id="switchInterval" min="5" max="60" value="30" onchange="changeSwitchInterval(this.value)">
+            </div>
+            
+            <div class="control-group">
+                <label>🌙 主题</label>
+                <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <section id="configSection" class="config-section" style="display: none;">
+                <h2>🐱⚙️ 配置设置</h2>
+                <div class="config-form">
+                    <div class="form-group">
+                        <label>作业名称</label>
+                        <input type="text" id="assignmentName" placeholder="例如：第一次数学作业" value="第一次作业">
+                    </div>
+                    <div class="form-group">
+                        <label>截止时间</label>
+                        <input type="datetime-local" id="deadline">
+                    </div>
+                    <div class="form-group">
+                        <label>学生名单（每行一个名字）</label>
+                        <textarea id="studentList" rows="8" placeholder="张三&#10;李四&#10;王五&#10;..."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button class="save-btn" onclick="saveConfig()">保存配置</button>
+                        <button class="export-config-btn" onclick="exportConfig()">📤 导出配置</button>
+                        <input type="file" id="importConfigFile" accept=".json" style="display:none;" onchange="importConfig(event)">
+                        <button class="import-config-btn" onclick="document.getElementById('importConfigFile').click()">📥 导入配置</button>
+                        <button class="reset-btn" onclick="resetConfig()">重置</button>
+                    </div>
+                </div>
+                
+                <div class="admin-only-section">
+                    <h3>📊 学生提交状态</h3>
+                    <div class="student-list" id="studentListDisplay"></div>
+                </div>
+                
+                <div class="admin-only-section">
+                    <div class="summary-header">
+                        <h3>📋 作业汇总</h3>
+                        <div class="export-buttons">
+                            <button class="export-btn docx-btn" onclick="exportDOCX()">📝 导出Word</button>
+                            <button class="export-btn csv-btn" onclick="exportCSV()">📊 导出CSV</button>
+                            <button class="export-btn json-btn" onclick="exportJSON()">📄 导出JSON</button>
+                            <button class="export-btn files-btn" onclick="exportFileList()">📁 文件清单</button>
+                        </div>
+                    </div>
+                    <div class="summary-stats">
+                        <div class="summary-stat on-time">
+                            <span class="summary-number" id="onTimeCount">0</span>
+                            <span class="summary-label">准时提交</span>
+                        </div>
+                        <div class="summary-stat late">
+                            <span class="summary-number" id="lateCount">0</span>
+                            <span class="summary-label">迟交</span>
+                        </div>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-group">
+                            <h3 class="group-title on-time-title">✅ 准时提交</h3>
+                            <div class="summary-list" id="onTimeList"></div>
+                        </div>
+                        <div class="summary-group">
+                            <h3 class="group-title late-title">⚠️ 迟交</h3>
+                            <div class="summary-list" id="lateList"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div id="adminLoginModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>🔑 管理员登录</h3>
+                        <button class="modal-close" onclick="closeAdminLogin()">×</button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="password" id="adminPassword" placeholder="请输入管理员密码" class="password-input">
+                    </div>
+                    <div class="modal-footer">
+                        <button class="modal-cancel" onclick="closeAdminLogin()">取消</button>
+                        <button class="modal-confirm" onclick="checkAdminPassword()">登录</button>
+                    </div>
+                </div>
+            </div>
+
+            <section class="status-section">
+                <div class="status-header">
+                    <h2>🐱📊 提交状态</h2>
+                    <div class="assignment-info" id="assignmentInfo">
+                        <span class="info-name" id="currentAssignmentName">第一次作业</span>
+                        <span class="info-deadline" id="currentDeadline"></span>
+                    </div>
+                </div>
+                <div class="stats-cards">
+                    <div class="stat-card total">
+                        <div class="stat-number" id="totalCount">0</div>
+                        <div class="stat-label">总人数</div>
+                    </div>
+                    <div class="stat-card submitted">
+                        <div class="stat-number" id="submittedCount">0</div>
+                        <div class="stat-label">已提交</div>
+                    </div>
+                    <div class="stat-card pending">
+                        <div class="stat-number" id="pendingCount">0</div>
+                        <div class="stat-label">未提交</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="submit-section">
+                <h2>🐱✍️ 提交作业</h2>
+                <div class="submit-form">
+                    <div class="form-group">
+                        <label>选择姓名</label>
+                        <select id="submitName">
+                            <option value="">请选择...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>作业内容</label>
+                        <textarea id="submitContent" rows="5" placeholder="在这里输入作业内容..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>上传文件（可选）</label>
+                        <input type="file" id="submitFile" multiple onchange="displaySelectedFiles()">
+                        <div id="selectedFilesList" class="selected-files"></div>
+                    </div>
+                    <button class="submit-btn" onclick="submitHomework()">提交作业</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="installPrompt" class="install-prompt" style="display: none;">
+        <div class="install-prompt-content">
+            <div class="install-prompt-header">
+                <span class="install-prompt-icon">📱</span>
+                <span class="install-prompt-title">添加到桌面</span>
+                <button class="install-prompt-close" onclick="closeInstallPrompt()">×</button>
+            </div>
+            <div class="install-prompt-body">
+                <p>把作业收集系统添加到桌面，像小程序一样方便使用！</p>
+                <div class="install-steps">
+                    <div class="install-step">
+                        <span class="step-number">1</span>
+                        <span class="step-text">点击浏览器菜单</span>
+                    </div>
+                    <div class="install-step">
+                        <span class="step-number">2</span>
+                        <span class="step-text">选择"添加到主屏幕"</span>
+                    </div>
+                </div>
+            </div>
+            <div class="install-prompt-footer">
+                <button class="install-btn" onclick="closeInstallPrompt()">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="celebrationContainer" class="celebration-container"></div>
+    <div id="sadnessContainer" class="sadness-container"></div>
+
+    <script src="homework.js"></script>
+</body>
+</html>
